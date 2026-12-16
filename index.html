@@ -25,21 +25,25 @@ input,select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:12px
 .user-row{background:#f8fafc;border:1px solid #e2e8f0;padding:12px;border-radius:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
 .small{color:#64748b;font-size:13px} .hidden{display:none}
 .top-actions{display:flex;gap:8px;margin-bottom:14px} .top-actions button{flex:1}
+.badge{background:#fef3c7;color:#92400e;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:bold}
+table{width:100%;border-collapse:collapse;font-size:14px} td,th{padding:8px;border-bottom:1px solid #eee;text-align:right}
 </style>
 </head>
 <body>
 <header><b>طيبة <span>للصرافة</span></b><div><span id="headUser"></span> <button id="logoutBtn" class="hidden" onclick="logout()">خروج</button></div></header>
 <div class="container">
 
+<!-- تسجيل دخول -->
 <div id="loginPage" class="card">
 <h2>تسجيل الدخول</h2>
-<input id="loginEmail" placeholder="البريد الإلكتروني" autocomplete="email">
-<input id="loginPass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
+<input id="loginEmail" placeholder="البريد الإلكتروني">
+<input id="loginPass" type="password" placeholder="كلمة المرور">
 <button class="btn" onclick="doLogin()">دخول</button>
 <div class="link" onclick="showPage('registerPage')">ما عندك حساب؟ تسجيل</div>
 <div class="small" style="margin-top:12px">حساب المدير الافتراضي:<br>admin@tayba.com / admin123</div>
 </div>
 
+<!-- تسجيل -->
 <div id="registerPage" class="card hidden">
 <h2>إنشاء حساب جديد</h2>
 <input id="regName" placeholder="الاسم الكامل">
@@ -50,6 +54,7 @@ input,select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:12px
 <div class="link" onclick="showPage('loginPage')">عندك حساب؟ دخول</div>
 </div>
 
+<!-- لوحة المستخدم -->
 <div id="userPage" class="hidden">
 <div class="card"><h2>مرحباً <span id="userName"></span> 👋</h2><div class="small" id="userInfo"></div></div>
 <div class="card"><h3>💰 رصيدك</h3><div class="balance"><div class="bal">دولار $<b id="balUSD">0</b></div><div class="bal">ليرة سورية<b id="balSYP">0</b></div></div></div>
@@ -61,6 +66,7 @@ input,select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:12px
 <div class="card"><h3>📋 عملياتي</h3><div id="myOps"></div></div>
 </div>
 
+<!-- لوحة المدير -->
 <div id="adminPage" class="hidden">
 <div class="card"><h2>👑 لوحة المدير</h2><div class="small" id="adminInfo"></div>
 <div class="top-actions" style="margin-top:12px"><button class="btn" onclick="openAdminSettings()">⚙️ إعدادات المدير</button><button class="btn btn-dark" onclick="showPage('userPage')">عرض كزبون</button></div></div>
@@ -69,7 +75,8 @@ input,select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:12px
 <div class="card"><h3>📋 كل العمليات</h3><div id="allOps"></div></div>
 </div>
 
-<div id="adminSettingsModal" class="card hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.5);align-items:center;justify-content:center;z-index:9999;border-radius:0">
+<!-- نافذة إعدادات المدير -->
+<div id="adminSettingsModal" class="card hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:9999;border-radius:0">
 <div style="background:#fff;padding:20px;border-radius:18px;width:92%;max-width:420px">
 <h2>⚙️ إعدادات المدير</h2>
 <label class="small">ايميل المدير</label><input id="setEmail">
@@ -81,105 +88,47 @@ input,select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:12px
 
 </div>
 <script>
-function norm(s){ return (s||'').toString().trim().toLowerCase(); }
-function loadUsers(){
-  let a=[]; try{ a=JSON.parse(localStorage.getItem('tayba_users')||'[]'); }catch(e){ a=[]; }
-  let b=[]; try{ b=JSON.parse(localStorage.getItem('tayba_users_backup')||'[]'); }catch(e){ b=[]; }
-  let c=[]; try{ c=JSON.parse(localStorage.getItem('users')||'[]'); }catch(e){ c=[]; }
-  let all=[...a,...b,...c]; let map={};
-  all.forEach(u=>{ if(u&&u.email) map[norm(u.email)]=u; });
-  return Object.values(map);
-}
-function loadRates(){ try{ return JSON.parse(localStorage.getItem('tayba_rates')||'{"buy":14500,"sell":14700}'); }catch(e){ return {buy:14500,sell:14700}; } }
-function loadOps(){ try{ return JSON.parse(localStorage.getItem('tayba_ops')||'[]'); }catch(e){ return []; } }
-function loadAdmin(){ try{ return JSON.parse(localStorage.getItem('tayba_admin_settings')||'null') || {email:'admin@tayba.com',password:'admin123',phone:'+963 999 999 999'}; }catch(e){ return {email:'admin@tayba.com',password:'admin123',phone:'+963 999 999 999'}; } }
-function loadCurrent(){ try{ return JSON.parse(localStorage.getItem('tayba_current')||'null'); }catch(e){ return null; } }
-
-let users = loadUsers();
-let rates = loadRates();
-let ops = loadOps();
-let admin = loadAdmin();
+let users = JSON.parse(localStorage.getItem('tayba_users')||'[]');
+let rates = JSON.parse(localStorage.getItem('tayba_rates')||'{"buy":14500,"sell":14700}');
+let ops = JSON.parse(localStorage.getItem('tayba_ops')||'[]');
+let admin = JSON.parse(localStorage.getItem('tayba_admin_settings')||'null') || {email:'admin@tayba.com',password:'admin123',phone:'+963 999 999 999'};
 localStorage.setItem('tayba_admin_settings', JSON.stringify(admin));
-let current = loadCurrent();
-
-function saveAll(){
-  localStorage.setItem('tayba_users', JSON.stringify(users));
-  localStorage.setItem('tayba_users_backup', JSON.stringify(users));
-  localStorage.setItem('users', JSON.stringify(users));
-  localStorage.setItem('tayba_rates', JSON.stringify(rates));
-  localStorage.setItem('tayba_ops', JSON.stringify(ops));
-}
-function showPage(id){ ['loginPage','registerPage','userPage','adminPage'].forEach(x=>document.getElementById(x).classList.add('hidden')); document.getElementById(id).classList.remove('hidden'); render(); }
-
+let current = JSON.parse(localStorage.getItem('tayba_current')||'null');
+function saveAll(){localStorage.setItem('tayba_users',JSON.stringify(users));localStorage.setItem('tayba_rates',JSON.stringify(rates));localStorage.setItem('tayba_ops',JSON.stringify(ops));}
+function showPage(id){['loginPage','registerPage','userPage','adminPage'].forEach(x=>document.getElementById(x).classList.add('hidden'));document.getElementById(id).classList.remove('hidden');render();}
 function doRegister(){
-  users = loadUsers();
-  let n=document.getElementById('regName').value.trim(), ph=document.getElementById('regPhone').value.trim(), e=norm(document.getElementById('regEmail').value), p=document.getElementById('regPass').value.trim();
+  let n=document.getElementById('regName').value.trim(), ph=document.getElementById('regPhone').value.trim(), e=document.getElementById('regEmail').value.trim(), p=document.getElementById('regPass').value;
   if(!n||!e||!p) return alert('عبي كل الحقول');
-  if(users.find(u=>norm(u.email)===e)) return alert('الايميل موجود، سجل دخول فيه');
-  let nu={name:n,phone:ph,email:e,pass:p,usd:0,syp:0};
-  users.push(nu); saveAll();
-  // دخول مباشر بعد التسجيل حتى ما يضطر يكتب البيانات مرة تانية
-  current=nu; localStorage.setItem('tayba_current',JSON.stringify(current));
-  alert('تم إنشاء الحساب ✅ أهلاً فيك '+n);
-  showPage('userPage');
+  if(users.find(u=>u.email===e)) return alert('الايميل موجود');
+  users.push({name:n,phone:ph,email:e,pass:p,usd:0,syp:0}); saveAll(); alert('تم إنشاء الحساب ✅ سجل دخول'); showPage('loginPage');
 }
-
 function doLogin(){
-  users = loadUsers(); admin = loadAdmin();
-  let e=norm(document.getElementById('loginEmail').value), p=document.getElementById('loginPass').value.trim();
-  if(!e||!p) return alert('عبي الايميل وكلمة المرور');
-  if(e===norm(admin.email) && p===admin.password.trim()){
-    current={admin:true,email:admin.email,name:'المدير'};
-    localStorage.setItem('tayba_current',JSON.stringify(current));
-    showPage('adminPage'); return;
-  }
-  // يدور بالايميل فقط أولاً، بعدين يتأكد من كلمة المرور، حتى نعرف وين الغلط
-  let u=users.find(x=>norm(x.email)===e);
-  if(!u) return alert('الحساب غير موجود، سجل حساب جديد بنفس الايميل. \nالحسابات المسجلة بهاد المتصفح: '+(users.map(x=>x.email).join(', ')||'لا يوجد'));
-  if((u.pass||'').toString().trim()!==p) return alert('كلمة المرور غلط لهاد الحساب');
-  current=u; localStorage.setItem('tayba_current',JSON.stringify(current));
-  showPage('userPage');
+  let e=document.getElementById('loginEmail').value.trim(), p=document.getElementById('loginPass').value;
+  admin = JSON.parse(localStorage.getItem('tayba_admin_settings')||'null') || admin;
+  if(e===admin.email && p===admin.password){ current={admin:true,email:e,name:'المدير'}; localStorage.setItem('tayba_current',JSON.stringify(current)); showPage('adminPage'); return; }
+  let u=users.find(x=>x.email===e && x.pass===p);
+  if(!u) return alert('ايميل أو كلمة مرور غلط');
+  current=u; localStorage.setItem('tayba_current',JSON.stringify(current)); showPage('userPage');
 }
-
-function logout(){
-  localStorage.removeItem('tayba_current');
-  current=null;
-  document.getElementById('logoutBtn').classList.add('hidden');
-  // ما منمسح المستخدمين أبداً
-  showPage('loginPage');
-}
-
+function logout(){localStorage.removeItem('tayba_current'); current=null; document.getElementById('logoutBtn').classList.add('hidden'); showPage('loginPage');}
 function doExchange(){
-  users = loadUsers(); ops = loadOps(); rates = loadRates();
   let type=document.getElementById('exType').value, amt=parseFloat(document.getElementById('exAmount').value);
   if(!amt||amt<=0) return alert('حط مبلغ صحيح');
-  let u=users.find(x=>norm(x.email)===norm(current.email)); if(!u) return alert('الحساب غير موجود');
+  let u=users.find(x=>x.email===current.email); if(!u) return;
   if(type==='buy'){ if(u.usd<amt) return alert('رصيد الدولار ما بيكفي'); let got=amt*rates.buy; u.usd-=amt; u.syp+=got; ops.push({email:u.email,text:'باع '+amt+'$ وأخذ '+got+' ل.س',time:new Date().toLocaleString('ar')}); document.getElementById('exResult').innerText='تم ✅ أخذت '+got+' ل.س'; }
   else { if(u.syp<amt) return alert('رصيد الليرة ما بيكفي'); let got=amt/rates.sell; u.usd+=got; u.syp-=amt; ops.push({email:u.email,text:'باع '+amt+' ل.س وأخذ '+got.toFixed(2)+'$',time:new Date().toLocaleString('ar')}); document.getElementById('exResult').innerText='تم ✅ أخذت '+got.toFixed(2)+'$'; }
   current=u; localStorage.setItem('tayba_current',JSON.stringify(current)); saveAll(); render();
 }
 function saveRates(){ let b=parseFloat(document.getElementById('newBuy').value), s=parseFloat(document.getElementById('newSell').value); if(b) rates.buy=b; if(s) rates.sell=s; saveAll(); alert('تم حفظ الأسعار ✅'); render(); }
-function addBalance(email,field,amount){ users=loadUsers(); let u=users.find(x=>norm(x.email)===norm(email)); if(!u) return; u[field]=(u[field]||0)+amount; saveAll(); render(); }
-function openAdminSettings(){ admin=loadAdmin(); document.getElementById('setEmail').value=admin.email; document.getElementById('setPass').value=admin.password; document.getElementById('setPhone').value=admin.phone; let m=document.getElementById('adminSettingsModal'); m.classList.remove('hidden'); m.style.display='flex'; }
-function closeAdminSettings(){ let m=document.getElementById('adminSettingsModal'); m.classList.add('hidden'); m.style.display='none'; }
-function saveAdminSettings(){ let e=norm(document.getElementById('setEmail').value), p=document.getElementById('setPass').value.trim(), t=document.getElementById('setPhone').value.trim(); if(!e||!p) return alert('عبي الايميل وكلمة المرور'); admin={email:e,password:p,phone:t}; localStorage.setItem('tayba_admin_settings',JSON.stringify(admin)); alert('تم حفظ إعدادات المدير ✅\nايميل: '+e+'\nهاتف: '+t); closeAdminSettings(); render(); }
-
+function addBalance(email,field,amount){ let u=users.find(x=>x.email===email); if(!u) return; u[field]+=amount; saveAll(); render(); }
+function openAdminSettings(){ document.getElementById('setEmail').value=admin.email; document.getElementById('setPass').value=admin.password; document.getElementById('setPhone').value=admin.phone; document.getElementById('adminSettingsModal').classList.remove('hidden'); document.getElementById('adminSettingsModal').style.display='flex'; }
+function closeAdminSettings(){ document.getElementById('adminSettingsModal').classList.add('hidden'); document.getElementById('adminSettingsModal').style.display='none'; }
+function saveAdminSettings(){ let e=document.getElementById('setEmail').value.trim(), p=document.getElementById('setPass').value, t=document.getElementById('setPhone').value.trim(); if(!e||!p) return alert('عبي الايميل وكلمة المرور'); admin={email:e,password:p,phone:t}; localStorage.setItem('tayba_admin_settings',JSON.stringify(admin)); alert('تم حفظ إعدادات المدير ✅\nايميل: '+e+'\nهاتف: '+t); closeAdminSettings(); render(); }
 function render(){
-  users=loadUsers(); rates=loadRates(); ops=loadOps(); admin=loadAdmin();
   document.getElementById('rateBuy').innerText=rates.buy.toLocaleString(); document.getElementById('rateSell').innerText=rates.sell.toLocaleString();
-  document.getElementById('headUser').innerText=current?current.name:'';
-  if(current) document.getElementById('logoutBtn').classList.remove('hidden');
-  if(current && !current.admin){
-    let u=users.find(x=>norm(x.email)===norm(current.email))||current;
-    document.getElementById('userName').innerText=u.name; document.getElementById('userInfo').innerText=u.email+' | '+u.phone;
-    document.getElementById('balUSD').innerText=(u.usd||0).toFixed(2); document.getElementById('balSYP').innerText=(u.syp||0).toLocaleString();
-    document.getElementById('myOps').innerHTML=ops.filter(o=>norm(o.email)===norm(u.email)).slice().reverse().map(o=>'<div class="user-row"><span>'+o.text+'</span><span class="small">'+o.time+'</span></div>').join('')||'لا يوجد عمليات';
-  }
-  if(current && current.admin){
-    document.getElementById('adminInfo').innerText='ايميل: '+admin.email+' | هاتف: '+admin.phone;
-    document.getElementById('usersList').innerHTML=users.map(u=>'<div class="user-row"><div><b>'+u.name+'</b><div class="small">'+u.email+' | '+u.phone+'<br>$'+(u.usd||0).toFixed(2)+' | '+(u.syp||0).toLocaleString()+' ل.س</div></div><div><button onclick="addBalance(\''+u.email+'\',\'usd\',100)">+100$</button> <button onclick="addBalance(\''+u.email+'\',\'syp\',1000000)">+1M ل.س</button></div></div>').join('')||'لا يوجد مستخدمين';
-    document.getElementById('allOps').innerHTML=ops.slice().reverse().map(o=>'<div class="user-row"><span>'+o.email+'<br>'+o.text+'</span><span class="small">'+o.time+'</span></div>').join('')||'لا يوجد عمليات';
-  }
+  document.getElementById('headUser').innerText=current?current.name:''; if(current) document.getElementById('logoutBtn').classList.remove('hidden');
+  if(current && !current.admin){ let u=users.find(x=>x.email===current.email)||current; document.getElementById('userName').innerText=u.name; document.getElementById('userInfo').innerText=u.email+' | '+u.phone; document.getElementById('balUSD').innerText=u.usd.toFixed(2); document.getElementById('balSYP').innerText=u.syp.toLocaleString(); document.getElementById('myOps').innerHTML=ops.filter(o=>o.email===u.email).slice().reverse().map(o=>'<div class="user-row"><span>'+o.text+'</span><span class="small">'+o.time+'</span></div>').join('')||'لا يوجد عمليات'; }
+  if(current && current.admin){ document.getElementById('adminInfo').innerText='ايميل: '+admin.email+' | هاتف: '+admin.phone; document.getElementById('usersList').innerHTML=users.map(u=>'<div class="user-row"><div><b>'+u.name+'</b><div class="small">'+u.email+' | '+u.phone+'<br>$'+u.usd.toFixed(2)+' | '+u.syp.toLocaleString()+' ل.س</div></div><div><button onclick="addBalance(\''+u.email+'\',\'usd\',100)">+100$</button> <button onclick="addBalance(\''+u.email+'\',\'syp\',1000000)">+1M ل.س</button></div></div>').join('')||'لا يوجد مستخدمين'; document.getElementById('allOps').innerHTML=ops.slice().reverse().map(o=>'<div class="user-row"><span>'+o.email+'<br>'+o.text+'</span><span class="small">'+o.time+'</span></div>').join('')||'لا يوجد عمليات'; }
 }
 if(current){ if(current.admin) showPage('adminPage'); else showPage('userPage'); } else showPage('loginPage');
 render();
