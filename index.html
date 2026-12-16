@@ -286,33 +286,6 @@ function adminToggleUser(i){users[i].blocked=!users[i].blocked;safeSave();render
 function adminEditInv(i){if(!invs[i].active){toast('الاستثمار مغلق');return}invs[i].amt=parseFloat(document.getElementById('invAmt'+i).value)||invs[i].amt;safeSave();renderAdmin();toast('تم تعديل مبلغ الاستثمار ✅')}
 function adminReturnInv(i){if(!confirm('ارجاع مبلغ الاستثمار '+invs[i].amt+' للعميل ؟'))return;let inv=invs[i];if(!inv.active){toast('الاستثمار مغلق قبل - 🔴');return}let u=users.find(x=>x.phone==inv.phone);if(u){u.bal.usd+=inv.amt;historyArr.unshift({id:Date.now(),phone:inv.phone,name:u.name,from:'ارجاع استثمار',to:'USD',amt:inv.amt,net:inv.amt,fee:0,status:'مكتملة',note:'المدير ارجع مبلغ الاستثمار',type:'ارجاع'})}inv.active=false;inv.returned=true;inv.closedAt=Date.now();safeSave();renderAdmin();renderHist();toast('تم ارجاع مبلغ الاستثمار ✅ - 🔴 مغلق')}
 if(cur){enter(cur)}calcLive();updateSwapUI();
-<!-- إعدادات المدير -->
-<script>
-(function(){
-  const key='tayba_admin_settings';
-  let admin = JSON.parse(localStorage.getItem(key) || 'null') || {email:'admin@tayba.com', password:'admin123', phone:'+963 999 999 999'};
-  localStorage.setItem(key, JSON.stringify(admin));
-  setInterval(()=>{
-    if(!document.getElementById('adminSettingsBtn') && document.body.innerText.includes('لوحة المدير')){
-      let btn=document.createElement('button');
-      btn.id='adminSettingsBtn';
-      btn.textContent='⚙️ إعدادات المدير';
-      btn.style='position:fixed;bottom:20px;left:20px;z-index:9999;background:#10b981;color:#fff;border:none;padding:12px 16px;border-radius:12px;font-weight:bold;cursor:pointer;';
-      btn.onclick=()=>{
-        let e=prompt('ايميل المدير الجديد:', admin.email);
-        if(e===null) return;
-        let p=prompt('كلمة مرور المدير الجديدة:', admin.password);
-        if(p===null) return;
-        let t=prompt('رقم هاتف المدير الجديد:', admin.phone);
-        if(t===null) return;
-        admin={email:e, password:p, phone:t};
-        localStorage.setItem(key, JSON.stringify(admin));
-        alert('تم حفظ إعدادات المدير ✅');
-      };
-      document.body.appendChild(btn);
-    }
-  },1000);
-})();
 </script>
 </body>
-  </html>
+</html>
