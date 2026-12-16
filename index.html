@@ -301,6 +301,156 @@ function adminToggleUser(i){users[i].blocked=!users[i].blocked;safeSave();render
 function adminEditInv(i){if(!invs[i].active){toast('الاستثمار مغلق');return}invs[i].amt=parseFloat(document.getElementById('invAmt'+i).value)||invs[i].amt;safeSave();renderAdmin();toast('تم تعديل مبلغ الاستثمار ✅')}
 function adminReturnInv(i){if(!confirm('ارجاع مبلغ الاستثمار '+invs[i].amt+' للعميل ؟'))return;let inv=invs[i];if(!inv.active){toast('الاستثمار مغلق قبل - 🔴');return}let u=users.find(x=>x.phone==inv.phone);if(u){u.bal.usd+=inv.amt;historyArr.unshift({id:Date.now(),phone:inv.phone,name:u.name,from:'ارجاع استثمار',to:'USD',amt:inv.amt,net:inv.amt,fee:0,status:'مكتملة',note:'المدير ارجع مبلغ الاستثمار',type:'ارجاع'})}inv.active=false;inv.returned=true;inv.closedAt=Date.now();safeSave();renderAdmin();renderHist();toast('تم ارجاع مبلغ الاستثمار ✅ - 🔴 مغلق')}
 if(cur){enter(cur)}calcLive();updateSwapUI();
+<script>
+// إصلاح التوثيق + حذف وأرشفة العملاء - بدون تغيير أي شي ثاني
+(function(){
+  // 1 - إصلاح دالة التحقق: غير موثق != موثق
+  window.isVerified = function(st){
+    st = (st||'').trim();
+    if(st === 'موثق' || st === 'مقبول') return true;
+    if(st.indexOf('تم توثيق') === 0) return true;
+    return false;
+  };
+
+  // 2 - أرشيف العملاء
+  if(!archive.users) archive.users = [];
+  function saveArc(){ try{ localStorage.setItem('t_archive', JSON.stringify(archive)); }catch(e){} }
+
+  window.adminDeleteUserByPhone = function(ph){
+    if(!confirm('حذف العميل '+ph+' نهائياً؟')) return;
+    users = users.filter(u=>String(u.phone).trim() !== String(ph).trim());
+    kycs = kycs.filter(k=>String(k.phone).trim() !== String(ph).trim());
+    reqs = reqs.filter(r=>String(r.phone).trim() !== String(ph).trim());
+    try{ safeSave(); }catch(e){ saveAll2(); }
+    toast('تم حذف العميل ✅');
+  };
+  window.adminArchiveUserByPhone = function(ph){
+    let u = users.find(x=>String(x.phone).trim() === String(ph).trim());
+    if(!u) return;
+    if(!archive.users) archive.users = [];
+    archive.users.push(u);
+    users = users.filter(x=>String(x.phone).trim() !== String(ph).trim());
+    saveArc(); try{ safeSave(); }catch(e){ saveAll2(); }
+    toast('تم نقل العميل للأرشيف ✅');
+  };
+  window.restoreArchUser = function(i){
+    let u = archive.users.splice(i,1)[0];
+    if(u) users.unshift(u);
+    saveArc(); try{ safeSave(); }catch(e){ saveAll2(); }
+    toast('تم استرجاع العميل ✅');
+  };
+  window.deleteArchUser = function(i){ archive.users.splice(i,1); saveArc(); toast('تم الحذف نهائياً'); };
+
+  window.deleteSelectedUsers = function(){
+    let checks = document.querySelectorAll('.userCheck:checked');
+    if(!checks.length){ toast('حدد عميل أولاً'); return; }
+    if(!confirm('حذف المحدد؟')) return;
+    let phones = []; checks.forEach(c=>phones.push(String(c.value)));
+    users = users.filter(u=>!phones.includes(String(u.phone).trim()));
+    try{ safeSave(); }catch(e){ saveAll2(); }
+    toast('تم حذف المحدد ✅');
+  };
+  window.archiveSelectedUsers = function(){
+    let checks = document.querySelectorAll('.userCheck:checked');
+    if(!checks.length){ toast('حدد عميل أولاً'); return; }
+    let phones = []; checks.forEach(c=>phones.push(String(c.value)));
+    let toMove = users.filter(u=>phones.includes(String(u.phone).trim()));
+    if(!archive.users) archive.users = [];
+    archive.users = archive.users.concat(toMove);
+    users = users.filter(u=>!phones.includes(String(u.phone).trim()));
+    saveArc(); try{ safeSave(); }catch(e){ saveAll2(); }
+    toast('تم نقل المحدد للأرشيف ✅');
+  };
+  window.deleteAllUsers = function(){
+    if(!confirm('حذف كل العملاء؟ المدير ما بينحذف')) return;
+    users = users.filter(u=>u.isAdmin);
+    try{ safeSave(); }catch(e){ saveAll2(); }
+    toast('تم حذف كل العملاء ✅');
+  };
+  window.archiveAllUsers = function(){
+    let toMove = users.filter(u=>!u.isAdmin);
+    if(!toMove.length){ toast('لا يوجد عملاء'); return; }
+    if(!confirm('نقل كل العملاء للأرشيف؟')) return;
+    if(!archive.users) archive.users = [];
+    archive.users = archive.users.concat(toMove);
+    users = users.filter(u=>u.isAdmin);
+    saveArc(); try{ safeSave(); }catch(e){ saveAll2(); }
+    toast('تم نقل الكل للأرشيف ✅');
+  };
+
+  // 3 - إصلاح قفل التوثيق: المرفوض بيقدر يرفع من جديد وبيشوف سبب الرفض
+  let origUpdateKycLock = window.updateKycLock;
+  window.updateKycLock = function(){
+    if(!cur) return;
+    let st = cur.kyc && cur.kyc.status ? cur.kyc.status : 'غير موثق';
+    // اذا مرفوض: افتح الرفع واظهر سبب الرفض
+    if(st.indexOf('مرفوض') !== -1){
+      let area=document.getElementById('kycUploadArea');
+      let msg=document.getElementById('kycLockedMsg');
+      let vmsg=document.getElementById('kycVerifiedMsg');
+      if(area) area.classList.remove('hide');
+      if(msg) msg.classList.add('hide');
+      if(vmsg) vmsg.classList.add('hide');
+      let ks=document.getElementById('kycStatus');
+      if(ks){ ks.innerText='حالة التوثيق: '+st; ks.style.color='#ff4444'; }
+      let kn=document.getElementById('kycNote');
+      if(kn && cur.kyc && cur.kyc.note) kn.innerText='سبب الرفض: '+cur.kyc.note;
+      // اسمح برفع جديد
+      if(cur.kyc) cur.kyc.uploaded = false;
+      kycFiles={f1:null,f2:null,f3:null};
+      return;
+    }
+    return origUpdateKycLock();
+  };
+
+  // 4 - كل ثانية: حدث قسم العملاء وأضف أزرار الحذف والأرشفة بدون تغيير التصميم الأصلي
+  setInterval(()=>{
+    let box=document.getElementById('pAdmin');
+    if(!box || box.classList.contains('hide')) return;
+    // أ - أضف أزرار التحديد الجماعي مرة وحدة
+    let usersSec=document.getElementById('admSecUsers');
+    if(usersSec && !document.getElementById('usersBulkBox')){
+      let div=document.createElement('div');
+      div.id='usersBulkBox';
+      div.style='margin-top:10px';
+      div.innerHTML='<button class="archBtn" onclick="archiveSelectedUsers()">🗄️ نقل المحدد للأرشيف</button><button class="archBtn" onclick="archiveAllUsers()">🗄️ نقل كل العملاء للأرشيف</button><button class="btn btn-gold" onclick="deleteSelectedUsers()">🗑️ حذف المحدد فقط</button><button class="delBtn" onclick="deleteAllUsers()">🗑️ حذف كل العملاء</button><div style="font-size:11px;color:#aaa;text-align:center;margin-top:6px">أرشيف العملاء: <span id="archUsersCount">0</span></div><div id="archUsersBox"></div>';
+      usersSec.appendChild(div);
+    }
+    // ب - أضف checkbox وزر حذف وأرشفة لكل عميل
+    let items=document.querySelectorAll('#adminUsers .histItem');
+    items.forEach(item=>{
+      if(item.querySelector('.userCheck')) return;
+      let txt=item.innerText||'';
+      // استخرج رقم الهاتف من النص: 09xxxxxxxx
+      let m=txt.match(/09\d{8}/);
+      if(!m) return;
+      let ph=m[0];
+      let top=document.createElement('div');
+      top.style='margin-bottom:6px';
+      top.innerHTML='<label><input type="checkbox" class="userCheck" value="'+ph+'"> ☑️ تحديد للأرشفة / الحذف</label><br><button class="btn btn-gold" style="margin-top:6px" onclick="adminArchiveUserByPhone(\''+ph+'\')">🗄️ أرشفة العميل</button><button class="delBtn" onclick="adminDeleteUserByPhone(\''+ph+'\')">🗑️ حذف العميل</button>';
+      item.insertBefore(top, item.firstChild);
+    });
+    // ج - اعرض أرشيف العملاء
+    let cnt=document.getElementById('archUsersCount');
+    if(cnt) cnt.innerText=(archive.users||[]).length;
+    let ab=document.getElementById('archUsersBox');
+    if(ab){
+      if(!ab.dataset.rendered || ab.dataset.len != String((archive.users||[]).length)){
+        ab.dataset.rendered='1'; ab.dataset.len=String((archive.users||[]).length);
+        ab.innerHTML=(archive.users||[]).map((u,i)=>'<div class="histItem">'+(u.name||'')+' - '+u.phone+' - '+u.email+' <button class="btn btn-green" onclick="restoreArchUser('+i+')">↩️ استرجاع</button><button class="delBtn" onclick="deleteArchUser('+i+')">🗑️ حذف نهائي</button></div>').join('')||'<div style="font-size:11px;color:#aaa;text-align:center">لا يوجد عملاء مؤرشفين</div>';
+      }
+    }
+    // د - أصلح عرض حالة التوثيق عند العميل نفسه
+    if(cur && !cur.isAdmin){
+      let st=cur.kyc&&cur.kyc.status?cur.kyc.status:'غير موثق';
+      let ks=document.getElementById('kycStatus');
+      if(ks && !isVerified(st) && st.indexOf('مرفوض')===-1){
+        ks.innerText='حالة التوثيق: غير موثق';
+        ks.style.color='#aaa';
+      }
+    }
+  },1000);
+})();
 </script>
 </body>
 </html>
