@@ -336,6 +336,13 @@ let _oldSafeSave=safeSave; safeSave=function(){let r=_oldSafeSave();fbSave();ret
 let _oldSaveAll2=saveAll2; saveAll2=function(){_oldSaveAll2();fbSave();};
 setTimeout(fbLoad,800);
 if(cur){enter(cur)}calcLive();updateSwapUI();
+let swipePages=['main','wallet','usdt','withdraw','invest','account','team','history'];
+let curPage='main';
+let _oldNavTo=navTo;
+navTo=function(p,el){curPage=p;return _oldNavTo(p,el);};
+let sx=0,sy=0,st=0;
+document.addEventListener('touchstart',function(e){if(!cur)return;let t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now();},{passive:true});
+document.addEventListener('touchend',function(e){if(!cur)return;let t=e.changedTouches[0];let dx=t.clientX-sx;let dy=t.clientY-sy;if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.5)return;if(Date.now()-st>800)return;let pages=swipePages.slice();if(cur&&cur.isAdmin)pages.push('admin');let idx=pages.indexOf(curPage);if(idx<0)idx=0;let next=idx;if(dx<0){next=idx+1;if(next>=pages.length)next=0;}else{next=idx-1;if(next<0)next=pages.length-1;}let btns=document.querySelectorAll('.navBtn');let targetBtn=null;for(let b of btns){let oc=b.getAttribute('onclick')||'';if(oc.indexOf("'"+pages[next]+"'")!==-1){targetBtn=b;break;}}if(targetBtn)navTo(pages[next],targetBtn);},{passive:true});
 </script>
 </body>
 </html>
