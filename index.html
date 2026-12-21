@@ -28,7 +28,7 @@
 .live-box{background:#001a00;border:1px solid var(--green);border-radius:10px;padding:10px;margin-top:10px;font-size:12px}
 .company{font-size:11px;color:var(--gold);font-weight:900;margin-top:8px;text-align:center}
 .addr{background:#000;border:1.5px dashed var(--green);border-radius:10px;padding:8px;color:#0f0;font-family:monospace;font-size:10px;word-break:break-all;text-align:center;flex:1;pointer-events:none}
-.badge{background:#002a00;color:#0f0;border:1px solid var(--green);padding:3px 8px;border-radius:20px;font-size:10px}
+.badge{background:#002a00;color:#0f0;border:1px solid var(--green);padding:3px 8px;border-radius:20px;font-size:10px;box-shadow:0 0 10px 2px rgba(0,255,0,.65),0 0 18px rgba(0,255,0,.35);text-shadow:0 0 6px rgba(0,255,0,.8)}
 .nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:#0c150c;border-top:1px solid var(--border);display:flex;padding:3px;gap:1px;z-index:99}
 .navBtn{flex:1;padding:6px 1px;border:0;background:transparent;color:#777;border-radius:8px;font-weight:900;font-size:8px;cursor:pointer;position:relative} .navBtn.active{background:var(--green)!important;color:#fff!important}
 .adminDot{position:absolute;top:2px;right:2px;width:10px;height:10px;background:#ff0000;border-radius:50%;border:2px solid #0c150c;display:none;z-index:2}
@@ -41,8 +41,8 @@
 .announce{background:var(--gold);color:#000;padding:10px;margin:12px;border-radius:12px;font-weight:900;font-size:13px;text-align:center}
 .histItem{background:#0e1a0e;padding:8px;border-radius:8px;margin:5px 0;font-size:11px}
 .previewImg{width:100%;max-height:140px;object-fit:cover;border-radius:10px;margin-top:6px;border:1px solid var(--border);display:none}
-.pctWrap{display:flex;align-items:center;gap:6px;margin-top:10px}.pctWrap .inp{margin-top:0;flex:1}.pctSign{background:var(--gold);color:#000;font-weight:900;font-size:18px;padding:12px 16px;border-radius:12px;min-width:52px;text-align:center}
-.pctBadge{background:var(--gold);color:#000;font-weight:900;padding:2px 10px;border-radius:20px;font-size:13px}
+.pctWrap{display:flex;align-items:center;gap:6px;margin-top:10px}.pctWrap .inp{margin-top:0;flex:1}.pctSign{background:var(--gold);color:#000;font-weight:900;font-size:18px;padding:12px 16px;border-radius:12px;min-width:52px;text-align:center;box-shadow:0 0 12px 2px rgba(255,215,0,.75),0 0 22px rgba(255,215,0,.4)}
+.pctBadge{background:var(--gold);color:#000;font-weight:900;padding:2px 10px;border-radius:20px;font-size:13px;box-shadow:0 0 12px 2px rgba(255,215,0,.8),0 0 22px rgba(255,215,0,.45);text-shadow:0 0 4px rgba(0,0,0,.25)}
 .pctRow{background:#1a1500;border:1.5px solid var(--gold);border-radius:10px;padding:8px 10px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:900}
 .adminPctBox{background:#001a00;border:1.5px solid var(--gold);border-radius:12px;padding:10px;margin-top:8px}
 .copyBtn{background:var(--green);color:#fff;border:0;border-radius:8px;padding:8px 12px;font-weight:900;cursor:pointer;white-space:nowrap}
@@ -75,6 +75,11 @@
 .archCatBody{margin-top:6px}
 .passWrap{position:relative}.passWrap .inp{padding-left:48px}.eyeBtn{position:absolute;left:10px;top:50%;transform:translateY(-50%);background:none;border:0;font-size:20px;cursor:pointer;z-index:2;line-height:1;padding:6px}
 .lockScreen{position:fixed;top:0;left:0;right:0;bottom:0;background:#050705;z-index:5000;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center}
+#swapFeePctLabel,#wFeePctLabel{color:var(--gold);text-shadow:0 0 8px rgba(255,215,0,.9),0 0 14px rgba(255,215,0,.5)}
+#curSwapPct,#curWPct,#curGiftPct,#curInvPct,#curDepPct{color:var(--gold);text-shadow:0 0 8px rgba(255,215,0,.9),0 0 14px rgba(255,215,0,.5)}
+#invStartBtn{box-shadow:0 0 16px 3px rgba(255,215,0,.9),0 0 30px rgba(255,215,0,.5);animation:invGlowPulse 1.6s ease-in-out infinite alternate}
+#invStartBtn:disabled{animation:none;box-shadow:none;opacity:.6}
+@keyframes invGlowPulse{from{box-shadow:0 0 12px 2px rgba(255,215,0,.7),0 0 22px rgba(255,215,0,.35)}to{box-shadow:0 0 20px 4px rgba(255,215,0,1),0 0 36px rgba(255,215,0,.6)}}
 </style>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
